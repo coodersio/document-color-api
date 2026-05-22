@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
@@ -39,6 +40,7 @@ import java.util.Set;
 public class ItextColorReplacementService {
     
     private static final Logger log = LoggerFactory.getLogger(ItextColorReplacementService.class);
+    private static final Path BASE_TEMP_DIR = initBaseTempDir();
     
     @Autowired
     private GhostscriptCmykService ghostscriptCmykService;
@@ -1328,14 +1330,15 @@ public class ItextColorReplacementService {
                 cmykMappings.size(), spotColorMappings.size(), overprintMappings.size());
             log.info("📋 处理配置: {}", config);
             
-            // 创建临时文件 - 将输入文件保存在根目录
             String requestId = java.util.UUID.randomUUID().toString().replace("-", "");
-            String tempInputPath = "./temp_multi_config_input_" + requestId + ".pdf";
-            String smaskPreprocessedPath = "./temp_multi_config_smask_" + requestId + ".pdf";
-            String preconvertedPath = "./temp_multi_config_preconverted_" + requestId + ".pdf";
-            String tempConvertedPath = "./temp_multi_config_converted_" + requestId + ".pdf";
-            String tempReplacedPath = "./temp_multi_config_replaced_" + requestId + ".pdf";
-            String tempSpotPath = "./temp_multi_config_spot_" + requestId + ".pdf";
+            Path tempWorkspace = createRequestWorkspace("multi-config-");
+            String tempInputPath = tempPdfPath(tempWorkspace, "input", requestId);
+            String smaskPreprocessedPath = tempPdfPath(tempWorkspace, "smask", requestId);
+            String preconvertedPath = tempPdfPath(tempWorkspace, "preconverted", requestId);
+            String tempConvertedPath = tempPdfPath(tempWorkspace, "converted", requestId);
+            String tempReplacedPath = tempPdfPath(tempWorkspace, "replaced", requestId);
+            String tempSpotPath = tempPdfPath(tempWorkspace, "spot", requestId);
+            String tempPostProcessedPath = tempPdfPath(tempWorkspace, "postsmask", requestId);
 
             try {
                 // 验证输入文件是有效的PDF
@@ -1540,7 +1543,6 @@ public class ItextColorReplacementService {
                 // 如果跳过了阶段-1，需要在CMYK替换后将SMask中的CMYK颜色转回灰度
                 if (needPostProcessSMask) {
                     log.info("🔧 通道2: SMask后处理（CMYK→灰度，恢复Illustrator兼容性）");
-                    String tempPostProcessedPath = "./temp_multi_config_postsmask_" + requestId + ".pdf";
                     try {
                         com.example.pdfcmyk.service.shading.PostProcessSMaskService.ConversionStats postStats =
                             postProcessSMaskService.postProcessSMasks(currentFilePath, tempPostProcessedPath);
@@ -1627,7 +1629,7 @@ public class ItextColorReplacementService {
                             stepOutputPath = outputPath;
                         } else {
                             // 中间步骤，输出到临时文件
-                            stepOutputPath = "./temp_overprint_step_" + overprintIndex + "_" + requestId + ".pdf";
+                            stepOutputPath = tempPdfPath(tempWorkspace, "overprint_step_" + overprintIndex, requestId);
                         }
                         
                         // 执行叠印处理
@@ -1706,14 +1708,14 @@ public class ItextColorReplacementService {
 
             } finally {
                 // 清理临时文件
-                cleanupTempFiles(tempInputPath, smaskPreprocessedPath, preconvertedPath, tempConvertedPath, tempReplacedPath, tempSpotPath);
+                cleanupTempFiles(tempInputPath, smaskPreprocessedPath, preconvertedPath, tempConvertedPath, tempReplacedPath, tempSpotPath, tempPostProcessedPath);
 
                 // 清理叠印步骤中间临时文件（根据实际叠印数量）
                 try {
                     if (!overprintMappings.isEmpty()) {
                         // 只清理实际使用的叠印步骤临时文件（除了最后一个输出到最终文件的步骤）
                         for (int i = 0; i < overprintMappings.size() - 1; i++) {
-                            String tempOverprintFile = "./temp_overprint_step_" + i + "_" + requestId + ".pdf";
+                            String tempOverprintFile = tempPdfPath(tempWorkspace, "overprint_step_" + i, requestId);
                             if (Files.exists(Paths.get(tempOverprintFile))) {
                                 Files.deleteIfExists(Paths.get(tempOverprintFile));
                                 log.debug("🗑️ 清理叠印步骤临时文件: {}", tempOverprintFile);
@@ -1723,6 +1725,8 @@ public class ItextColorReplacementService {
                 } catch (Exception e) {
                     log.warn("⚠️ 清理叠印步骤临时文件失败: {}", e.getMessage());
                 }
+
+                cleanupTempDirectory(tempWorkspace);
                 
                 log.info("🧹 清理临时文件完成");
             }
@@ -1748,6 +1752,42 @@ public class ItextColorReplacementService {
                     log.warn("⚠️ 清理临时文件失败: {}", filePath);
                 }
             }
+        }
+    }
+
+    private static Path initBaseTempDir() {
+        String configured = System.getenv("DOCUMENT_COLOR_TEMP_DIR");
+        if (configured == null || configured.isBlank()) {
+            configured = System.getProperty("document.color.temp-dir");
+        }
+        if (configured == null || configured.isBlank()) {
+            configured = Paths.get(System.getProperty("java.io.tmpdir"), "document-color-api").toString();
+        }
+        return Paths.get(configured).toAbsolutePath().normalize();
+    }
+
+    private Path createRequestWorkspace(String prefix) {
+        try {
+            Files.createDirectories(BASE_TEMP_DIR);
+            return Files.createTempDirectory(BASE_TEMP_DIR, prefix);
+        } catch (IOException e) {
+            log.error("创建请求临时目录失败: {}", e.getMessage());
+            throw new RuntimeException("无法创建请求临时目录", e);
+        }
+    }
+
+    private String tempPdfPath(Path workspace, String name, String requestId) {
+        return workspace.resolve("temp_multi_config_" + name + "_" + requestId + ".pdf").toString();
+    }
+
+    private void cleanupTempDirectory(Path workspace) {
+        if (workspace == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(workspace);
+        } catch (Exception e) {
+            log.warn("⚠️ 清理临时目录失败: {}", workspace);
         }
     }
     
