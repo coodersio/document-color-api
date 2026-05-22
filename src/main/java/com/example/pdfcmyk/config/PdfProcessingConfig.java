@@ -6,17 +6,17 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-/**
- * PDF处理配置类
- * 管理颜色转换、ICC配置文件和图像下采样设置
- */
+
+
+
+
 public class PdfProcessingConfig {
     
     private static final Logger log = LoggerFactory.getLogger(PdfProcessingConfig.class);
     
-    /**
-     * 颜色转换模式
-     */
+    
+
+
     public enum ColorConversion {
         CMYK("cmyk", "CMYK色彩空间", "专业印刷、印前处理"),
         RGB("rgb", "RGB色彩空间", "数字显示、网页用途"),
@@ -48,9 +48,9 @@ public class PdfProcessingConfig {
         }
     }
     
-    /**
-     * 图像下采样设置
-     */
+    
+
+
     public enum ImageDownsampling {
         NONE("none", null, "不进行下采样", "最高", "最大", "高质量印刷品"),
         DPI_600("600", 600, "600 DPI", "极高", "大", "精美印刷品、艺术品"),
@@ -95,9 +95,9 @@ public class PdfProcessingConfig {
         }
     }
     
-    /**
-     * ICC配置文件选项
-     */
+    
+
+
     public enum IccProfile {
         ISO_COATED_V2("iso-coated-v2", "ISO Coated v2 (ECI)", "欧洲", "欧洲标准涂布纸印刷", "广泛兼容，色域适中", "ISOcoated_v2_300_eci.icc"),
         ISO_COATED_V2_300("iso-coated-v2-300", "ISO Coated v2 300% (ECI)", "欧洲", "欧洲标准涂布纸印刷", "总墨量300%", "ISOcoated_v2_300_eci.icc"),
@@ -166,14 +166,14 @@ public class PdfProcessingConfig {
         }
     }
     
-    /**
-     * 处理配置
-     */
+    
+
+
     private final ColorConversion colorConversion;
     private final ImageDownsampling imageDownsampling;
     private final IccProfile iccProfile;
-    private final String customIccProfile; // 支持custom:uuid格式
-    private final String customIccFileId;  // 单独的custom ICC文件ID
+    private final String customIccProfile; 
+    private final String customIccFileId;  
     
     public PdfProcessingConfig(String colorConversion, String imageDownsampling, String outputIccProfile) {
         this(colorConversion, imageDownsampling, outputIccProfile, null);
@@ -184,17 +184,17 @@ public class PdfProcessingConfig {
         this.imageDownsampling = ImageDownsampling.fromString(imageDownsampling);
         this.customIccFileId = customIccFileId;
         
-        // 处理custom ICC profile
+        
         if (customIccFileId != null) {
             this.customIccProfile = "custom:" + customIccFileId;
-            this.iccProfile = null; // custom profile时不使用预定义profile
+            this.iccProfile = null; 
             log.info("📋 PDF处理配置: 颜色转换={}, 图像下采样={}, 自定义ICC配置文件={}", 
                 this.colorConversion.getDisplayName(), 
                 this.imageDownsampling.getDisplayName(),
                 this.customIccProfile);
         } else if (outputIccProfile != null && outputIccProfile.startsWith("custom:")) {
             this.customIccProfile = outputIccProfile;
-            this.iccProfile = null; // custom profile时不使用预定义profile
+            this.iccProfile = null; 
             log.info("📋 PDF处理配置: 颜色转换={}, 图像下采样={}, 自定义ICC配置文件={}", 
                 this.colorConversion.getDisplayName(), 
                 this.imageDownsampling.getDisplayName(),
@@ -215,23 +215,23 @@ public class PdfProcessingConfig {
     public String getCustomIccProfile() { return customIccProfile; }
     public String getCustomIccFileId() { return customIccFileId; }
 
-    /**
-     * 是否使用系统默认ICC配置文件
-     */
+    
+
+
     public boolean isUsingDefaultIccProfile() {
         return !isUsingCustomIccProfile() && iccProfile != null && iccProfile == IccProfile.DEFAULT;
     }
     
-    /**
-     * 是否使用自定义ICC配置文件
-     */
+    
+
+
     public boolean isUsingCustomIccProfile() {
         return customIccProfile != null;
     }
     
-    /**
-     * 获取ICC配置文件名称（用于显示）
-     */
+    
+
+
     public String getIccProfileDisplayName() {
         if (customIccProfile != null) {
             return "Custom ICC Profile (" + customIccProfile + ")";
@@ -242,17 +242,17 @@ public class PdfProcessingConfig {
         }
     }
     
-    /**
-     * 验证配置是否有效
-     */
+    
+
+
     public boolean isValid() {
         return colorConversion != null && imageDownsampling != null && 
                (iccProfile != null || customIccProfile != null);
     }
     
-    /**
-     * 获取Ghostscript颜色转换策略
-     */
+    
+
+
     public String getGhostscriptColorStrategy() {
         switch (colorConversion) {
             case CMYK:
@@ -266,16 +266,16 @@ public class PdfProcessingConfig {
         }
     }
     
-    /**
-     * 获取Ghostscript设备参数
-     */
+    
+
+
     public String getGhostscriptDevice() {
         return "pdfwrite";
     }
     
-    /**
-     * 获取图像下采样参数
-     */
+    
+
+
     public String getImageDownsamplingParams() {
         if (imageDownsampling == ImageDownsampling.NONE) {
             return "-dConvertImagesToIndexed=false -dDownsampleColorImages=false -dDownsampleGrayImages=false -dDownsampleMonoImages=false";
@@ -289,9 +289,9 @@ public class PdfProcessingConfig {
         }
     }
     
-    /**
-     * 获取处理模式参数
-     */
+    
+
+
     public String getProcessColorModel() {
         switch (colorConversion) {
             case CMYK:

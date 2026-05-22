@@ -10,53 +10,53 @@ import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Shading 预转换服务
- *
- * 核心功能：在 Ghostscript 处理之前，将 PDF 中的 Shading 从 RGB/Gray 转换为 CMYK
- *
- * 工作流程：
- * 1. 读取 PDF
- * 2. 遍历所有页面的 Resources
- * 3. 找到所有 Shading 对象
- * 4. 将 RGB/Gray Shading 转换为 CMYK
- * 5. 保存修改后的 PDF
- * 6. 传递给 Ghostscript（Ghostscript 会保留 CMYK Shading 为矢量）
- *
- * 理论依据：
- * Ghostscript: "Shadings should generally only be rendered to images if
- * ColorConversionStrategy specifies a color space different to that of the shading"
- *
- * 因此：
- * - RGB Shading + GS CMYK 策略 = 栅格化 ❌
- * - CMYK Shading + GS CMYK 策略 = 保留矢量 ✅
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @Service
 public class PreConvertShadingService {
 
     private static final Logger log = LoggerFactory.getLogger(PreConvertShadingService.class);
 
-    /**
-     * 预转换 PDF 中的 Shading 对象
-     *
-     * @param inputPdfPath 输入 PDF 路径
-     * @param outputPdfPath 输出 PDF 路径
-     * @return 转换统计结果
-     * @throws IOException 如果读写 PDF 失败
-     */
+    
+
+
+
+
+
+
+
     public ConversionStats preprocessShadings(String inputPdfPath, String outputPdfPath) throws IOException {
         return preprocessShadings(inputPdfPath, outputPdfPath, null);
     }
 
-    /**
-     * 预转换 PDF 中的 Shading 对象（支持 ICC Profile）
-     *
-     * @param inputPdfPath 输入 PDF 路径
-     * @param outputPdfPath 输出 PDF 路径
-     * @param iccProfilePath ICC Profile 文件路径（可选，null 时使用简化公式）
-     * @return 转换统计结果
-     * @throws IOException 如果读写 PDF 失败
-     */
+    
+
+
+
+
+
+
+
+
     public ConversionStats preprocessShadings(String inputPdfPath, String outputPdfPath, String iccProfilePath) throws IOException {
         log.debug("Pre-converting Shadings: {} → {}", inputPdfPath, outputPdfPath);
         if (iccProfilePath != null && !iccProfilePath.isEmpty()) {
@@ -78,10 +78,10 @@ public class PreConvertShadingService {
         Set<String> convertedFunctionKeys = new HashSet<>();
         Set<String> seenFormKeys = new HashSet<>();
 
-        // 🔧 处理ICC Profile路径：区分"default"标记和自定义ICC
-        // - 如果是"default"标记：不设置ThreadLocal，让FunctionConverter使用fallback搜索
-        //   这样会优先找到default_cmyk.icc（因为我们已调整了优先级）
-        // - 如果是自定义ICC路径：设置ThreadLocal，让FunctionConverter明确使用该ICC
+        
+        
+        
+        
         if (iccProfilePath != null && !iccProfilePath.isEmpty() && !"default".equals(iccProfilePath)) {
             FunctionConverter.setIccProfilePath(iccProfilePath);
         }
@@ -93,7 +93,7 @@ public class PreConvertShadingService {
             int totalPages = pdfDoc.getNumberOfPages();
             log.info("Total pages: {}", totalPages);
 
-            // 遍历所有页面
+            
             for (int pageNum = 1; pageNum <= totalPages; pageNum++) {
                 PdfPage page = pdfDoc.getPage(pageNum);
 
@@ -102,7 +102,7 @@ public class PreConvertShadingService {
                 PageConversionResult pageResult =
                     convertPageShadings(page, pageNum, seenShadingKeys, seenFunctionKeys, convertedFunctionKeys, seenFormKeys);
 
-                // 累计统计
+                
                 stats.totalPages++;
                 stats.totalShadings += pageResult.totalShadings;
                 stats.directShadings += pageResult.directShadings;
@@ -141,20 +141,20 @@ public class PreConvertShadingService {
             log.error("Failed to preprocess PDF: {}", e.getMessage(), e);
             throw new IOException("PDF preprocessing failed", e);
         } finally {
-            // 清除 ThreadLocal（防止内存泄漏）
+            
             FunctionConverter.clearIccProfilePath();
         }
 
         return stats;
     }
 
-    /**
-     * 转换单个页面的所有 Shading
-     *
-     * @param page PDF 页面
-     * @param pageNum 页码（用于日志）
-     * @return 页面转换结果
-     */
+    
+
+
+
+
+
+
     private PageConversionResult convertPageShadings(PdfPage page, int pageNum,
                                                      Set<String> seenShadingKeys,
                                                      Set<String> seenFunctionKeys,
@@ -220,16 +220,16 @@ public class PreConvertShadingService {
         return result;
     }
 
-    /**
-     * 转换 Pattern 中的 Shading（Pattern Type 2 - Shading Pattern）
-     *
-     * 一些设计工具导出的 PDF 会将渐变放在 Pattern 中而不是直接在 Shading 中
-     *
-     * @param resources 页面 Resources
-     * @param result 累计结果
-     * @param pageNum 页码
-     * @return 更新后的结果
-     */
+    
+
+
+
+
+
+
+
+
+
     private PageConversionResult convertPatternsWithShadings(PdfDictionary resources,
                                                              PageConversionResult result,
                                                              String ownerName,
@@ -253,14 +253,14 @@ public class PreConvertShadingService {
                 continue;
             }
 
-            // 检查 PatternType
+            
             PdfNumber patternType = pattern.getAsNumber(PdfName.PatternType);
             if (patternType == null || patternType.intValue() != 2) {
-                // Pattern Type 2 才是 Shading Pattern
+                
                 continue;
             }
 
-            // Pattern Type 2 包含 Shading
+            
             PdfObject shadingObj = pattern.get(PdfName.Shading);
             if (shadingObj == null) {
                 continue;
@@ -460,7 +460,7 @@ public class PreConvertShadingService {
             case 3 -> result.functionType3Seen++;
             case 4 -> result.functionType4Seen++;
             default -> {
-                // ignore unsupported function type counts for now
+                
             }
         }
     }
@@ -498,14 +498,14 @@ public class PreConvertShadingService {
         }
     }
 
-    /**
-     * 解析 PdfObject 为 PdfDictionary
-     *
-     * 处理间接引用
-     *
-     * @param obj PDF 对象
-     * @return PdfDictionary 或 null
-     */
+    
+
+
+
+
+
+
+
     private PdfDictionary resolveToDictionary(PdfObject obj) {
         if (obj == null) {
             return null;
@@ -563,18 +563,18 @@ public class PreConvertShadingService {
         return obj.getType() + ":" + System.identityHashCode(obj);
     }
 
-    /**
-     * 转换统计
-     */
+    
+
+
     public static class ConversionStats {
         public int totalPages = 0;
         public int totalShadings = 0;
         public int directShadings = 0;
         public int patternShadings = 0;
-        public int convertedShadings = 0;     // 成功转换
-        public int skippedShadings = 0;       // 已经是 CMYK
-        public int unsupportedShadings = 0;   // 不支持的类型
-        public int errorShadings = 0;         // 转换失败
+        public int convertedShadings = 0;     
+        public int skippedShadings = 0;       
+        public int unsupportedShadings = 0;   
+        public int errorShadings = 0;         
         public int functionType0Seen = 0;
         public int functionType2Seen = 0;
         public int functionType3Seen = 0;
@@ -621,9 +621,9 @@ public class PreConvertShadingService {
         }
     }
 
-    /**
-     * 页面转换结果
-     */
+    
+
+
     private static class PageConversionResult {
         int totalShadings = 0;
         int directShadings = 0;

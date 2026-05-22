@@ -4,39 +4,39 @@ import com.itextpdf.kernel.pdf.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * PDF Shading 转换器
- *
- * 负责将 PDF Shading 对象从 RGB/Gray ColorSpace 转换为 CMYK
- *
- * 转换步骤：
- * 1. 检查 Shading.ColorSpace
- * 2. 如果是 /DeviceRGB 或 /DeviceGray → 转换 Function → 修改 ColorSpace
- * 3. 如果是 /DeviceCMYK → 跳过
- *
- * 支持的 Shading 类型（MVP）：
- * - Type 2: Axial (线性渐变) ✅ 最常见
- * - Type 3: Radial (径向渐变) ✅ 常见
- * - Type 1, 4, 5, 6, 7: 未来扩展
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 public class ShadingConverter {
 
     private static final Logger log = LoggerFactory.getLogger(ShadingConverter.class);
 
-    /**
-     * 转换 Shading 对象
-     *
-     * @param shading Shading 字典
-     * @param shadingName Shading 名称（用于日志）
-     * @return 转换结果
-     */
+    
+
+
+
+
+
+
     public static ConversionResult convertShading(PdfDictionary shading, String shadingName) {
         if (shading == null) {
             return ConversionResult.error("Shading is null");
         }
 
         try {
-            // 1. 获取 ShadingType
+            
             PdfNumber shadingType = shading.getAsNumber(PdfName.ShadingType);
             if (shadingType == null) {
                 return ConversionResult.error("ShadingType missing");
@@ -44,7 +44,7 @@ public class ShadingConverter {
 
             int type = shadingType.intValue();
 
-            // MVP 仅支持 Type 2, 3
+            
             if (type != 2 && type != 3) {
                 return ConversionResult.unsupported(
                     "Shading Type " + type + " not supported in MVP. " +
@@ -52,7 +52,7 @@ public class ShadingConverter {
                 );
             }
 
-            // 2. 获取 ColorSpace
+            
             PdfObject colorSpaceObj = shading.get(PdfName.ColorSpace);
             if (colorSpaceObj == null) {
                 return ConversionResult.error("ColorSpace missing");
@@ -63,14 +63,14 @@ public class ShadingConverter {
             log.info("  Converting Shading '{}' (Type {}): ColorSpace = {}",
                 shadingName, type, colorSpaceName);
 
-            // 3. 检查是否需要转换
+            
             if ("/DeviceCMYK".equals(colorSpaceName)) {
                 log.info("    → Already CMYK, skipping");
                 return ConversionResult.skipped("Already CMYK");
             }
 
-            // 扩展支持：ICCBased 可能是 RGB
-            // 注意：colorSpaceName 可能带或不带前导斜杠
+            
+            
             if (!"/DeviceRGB".equals(colorSpaceName) && !"DeviceRGB".equals(colorSpaceName) &&
                 !"/DeviceGray".equals(colorSpaceName) && !"DeviceGray".equals(colorSpaceName) &&
                 !"/ICCBased".equals(colorSpaceName) && !"ICCBased".equals(colorSpaceName)) {
@@ -80,11 +80,11 @@ public class ShadingConverter {
                 );
             }
 
-            // ICCBased: 需要检查维度来确定是 RGB 还是 CMYK
+            
             if ("/ICCBased".equals(colorSpaceName) || "ICCBased".equals(colorSpaceName)) {
                 int components = getICCBasedComponents(colorSpaceObj);
                 if (components == 4) {
-                    // ICCBased CMYK - 已经是 CMYK
+                    
                     log.info("    → ICCBased CMYK detected, skipping");
                     return ConversionResult.skipped("ICCBased CMYK, already CMYK");
                 } else if (components != 3 && components != 1) {
@@ -92,20 +92,20 @@ public class ShadingConverter {
                         "ICCBased with " + components + " components not supported"
                     );
                 }
-                // components == 3 (RGB) or 1 (Gray) - 继续转换
+                
                 log.info("    → ICCBased {} components detected, treating as {}",
                     components, components == 3 ? "RGB" : "Gray");
 
-                // 临时修改 colorSpaceName 用于后续处理（使用不带斜杠的形式）
+                
                 colorSpaceName = components == 3 ? "DeviceRGB" : "DeviceGray";
             }
 
-            // 标准化 colorSpaceName（移除前导斜杠以便后续处理）
+            
             if (colorSpaceName.startsWith("/")) {
                 colorSpaceName = colorSpaceName.substring(1);
             }
 
-            // 4. 转换 Function
+            
             PdfObject functionObj = shading.get(PdfName.Function);
             if (functionObj == null) {
                 return ConversionResult.error("Function missing in Shading");
@@ -117,7 +117,7 @@ public class ShadingConverter {
             );
 
             if (!functionResult.isSuccess() && !functionResult.isSkipped()) {
-                // Function 转换失败
+                
                 String message = "Function conversion failed: " + functionResult.getMessage();
                 if (functionResult.isUnsupported()) {
                     return ConversionResult.unsupported(message, functionResult);
@@ -126,7 +126,7 @@ public class ShadingConverter {
                 }
             }
 
-            // 5. 修改 ColorSpace
+            
             shading.put(PdfName.ColorSpace, PdfName.DeviceCMYK);
 
             log.info("    → Converted: {} → /DeviceCMYK ✅", colorSpaceName);
@@ -145,17 +145,17 @@ public class ShadingConverter {
         }
     }
 
-    /**
-     * 转换 Shading 的 Function
-     *
-     * Function 可能是：
-     * - 单个 Function 字典
-     * - Function 数组（多个 Function）
-     *
-     * @param functionObj Function 对象
-     * @param sourceColorSpaceName 源颜色空间名称
-     * @return 转换结果
-     */
+    
+
+
+
+
+
+
+
+
+
+
     private static FunctionConverter.ConversionResult convertShadingFunction(
             PdfObject functionObj,
             String sourceColorSpaceName) {
@@ -163,21 +163,21 @@ public class ShadingConverter {
         log.debug("    Converting Function, type: {}, class: {}",
             functionObj.getType(), functionObj.getClass().getSimpleName());
 
-        // 情况 0: PdfStream (Type 4 PostScript Function)
-        // IMPORTANT: PdfStream extends PdfDictionary, but isDictionary() returns FALSE!
-        // Must check isStream() first, or check instanceof PdfStream
+        
+        
+        
         if (functionObj.isStream() || functionObj instanceof PdfStream) {
             log.debug("    Function is PdfStream (likely Type 4), converting directly");
             return FunctionConverter.convertFunction((PdfDictionary) functionObj, sourceColorSpaceName);
         }
 
-        // 情况 1: 单个 Function (Dictionary)
+        
         if (functionObj.isDictionary()) {
             log.debug("    Function is Dictionary, converting directly");
             return FunctionConverter.convertFunction((PdfDictionary) functionObj, sourceColorSpaceName);
         }
 
-        // 情况 2: 间接引用
+        
         if (functionObj.isIndirectReference()) {
             log.debug("    Function is IndirectReference, resolving...");
             PdfObject resolved = ((PdfIndirectReference) functionObj).getRefersTo();
@@ -190,7 +190,7 @@ public class ShadingConverter {
             log.debug("    Resolved to: type={}, class={}",
                 resolved.getType(), resolved.getClass().getSimpleName());
 
-            // PdfStream extends PdfDictionary
+            
             if (resolved.isDictionary()) {
                 log.debug("    Resolved Function is Dictionary/Stream, converting");
                 return FunctionConverter.convertFunction((PdfDictionary) resolved, sourceColorSpaceName);
@@ -202,7 +202,7 @@ public class ShadingConverter {
             }
         }
 
-        // 情况 3: Function 数组
+        
         if (functionObj.isArray()) {
             log.debug("    Function is Array, converting array");
             return convertFunctionArray((PdfArray) functionObj, sourceColorSpaceName);
@@ -215,15 +215,15 @@ public class ShadingConverter {
         return FunctionConverter.ConversionResult.error("Unknown Function object type: " + functionObj.getClass().getSimpleName());
     }
 
-    /**
-     * 转换 Function 数组
-     *
-     * 某些 Shading（尤其是多颜色 Radial）可能使用 Function 数组
-     *
-     * @param functionsArray Function 数组
-     * @param sourceColorSpaceName 源颜色空间名称
-     * @return 转换结果
-     */
+    
+
+
+
+
+
+
+
+
     private static FunctionConverter.ConversionResult convertFunctionArray(
             PdfArray functionsArray,
             String sourceColorSpaceName) {
@@ -267,7 +267,7 @@ public class ShadingConverter {
             }
         }
 
-        // 汇总结果
+        
         String message = String.format(
             "Function Array: %d/%d converted (%d skipped, %d errors)",
             successCount, totalCount, skipCount, errorCount
@@ -282,16 +282,16 @@ public class ShadingConverter {
         }
     }
 
-    /**
-     * 获取 ColorSpace 名称
-     *
-     * ColorSpace 可能是：
-     * - PdfName: /DeviceRGB, /DeviceCMYK, /DeviceGray
-     * - PdfArray: [/ICCBased <stream>] 或 [/CalRGB <dict>]
-     *
-     * @param colorSpaceObj ColorSpace 对象
-     * @return ColorSpace 名称字符串
-     */
+    
+
+
+
+
+
+
+
+
+
     private static String getColorSpaceName(PdfObject colorSpaceObj) {
         if (colorSpaceObj.isName()) {
             return ((PdfName) colorSpaceObj).getValue();
@@ -307,17 +307,17 @@ public class ShadingConverter {
         return "Unknown";
     }
 
-    /**
-     * 获取 ICCBased ColorSpace 的组件数
-     *
-     * ICCBased ColorSpace 格式：[/ICCBased stream]
-     * stream 中的 /N 键表示组件数：1=Gray, 3=RGB, 4=CMYK
-     *
-     * @param colorSpaceObj ColorSpace 对象
-     * @return 组件数 (1, 3, 4) 或 -1 如果无法确定
-     */
+    
+
+
+
+
+
+
+
+
     private static int getICCBasedComponents(PdfObject colorSpaceObj) {
-        //  ColorSpace 可能是间接引用
+        
         PdfArray array = null;
 
         if (colorSpaceObj.isArray()) {
@@ -334,8 +334,8 @@ public class ShadingConverter {
             return -1;
         }
 
-        // array[0] 是 /ICCBased
-        // array[1] 是 ICC Profile stream
+        
+        
         PdfObject iccStreamObj = array.get(1);
 
         PdfStream iccStream = null;
@@ -353,7 +353,7 @@ public class ShadingConverter {
             return -1;
         }
 
-        // 读取 /N (Number of components)
+        
         PdfNumber n = iccStream.getAsNumber(PdfName.N);
         int components = n != null ? n.intValue() : -1;
 
@@ -361,22 +361,22 @@ public class ShadingConverter {
         return components;
     }
 
-    /**
-     * 转换结果
-     */
+    
+
+
     public static class ConversionResult {
         public enum Status {
-            SUCCESS,      // 转换成功
-            SKIPPED,      // 已经是 CMYK，跳过
-            UNSUPPORTED,  // 不支持的类型
-            ERROR         // 转换失败
+            SUCCESS,      
+            SKIPPED,      
+            UNSUPPORTED,  
+            ERROR         
         }
 
         private final Status status;
         private final String message;
-        private final int shadingType;           // Shading Type (1-7)
-        private final String sourceColorSpace;   // 源 ColorSpace
-        private final String targetColorSpace;   // 目标 ColorSpace
+        private final int shadingType;           
+        private final String sourceColorSpace;   
+        private final String targetColorSpace;   
         private final FunctionConverter.ConversionResult functionResult;
 
         private ConversionResult(Status status, String message, int shadingType,

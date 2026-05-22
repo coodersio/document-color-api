@@ -1,4 +1,3 @@
-# Maven
 target/
 pom.xml.tag
 pom.xml.releaseBackup
@@ -10,7 +9,6 @@ buildNumber.properties
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
 
-# IDE
 .idea/
 *.iml
 .project
@@ -20,18 +18,14 @@ buildNumber.properties
 *.swo
 *~
 
-# OS
 .DS_Store
 Thumbs.db
 
-# Logs
 *.log
 logs/
 
-# Temp files
 temp_*.pdf
 *.tmp
 
-# Test outputs
 test_*.pdf
 *_test_output.pdf

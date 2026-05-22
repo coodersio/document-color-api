@@ -3,44 +3,44 @@ package com.example.pdfcmyk.dto;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * RGBA到CMYK转换响应DTO
- */
+
+
+
 public class RgbaToCmykResponse {
     
-    /**
-     * 转换成功状态
-     */
+    
+
+
     private boolean success;
     
-    /**
-     * 颜色映射结果
-     */
+    
+
+
     private List<ColorMapping> colorMappings;
     
-    /**
-     * 使用的ICC配置文件信息
-     */
+    
+
+
     private String usedIccProfile;
     
-    /**
-     * 处理的颜色数量
-     */
+    
+
+
     private int processedColors;
     
-    /**
-     * 转换耗时（毫秒）
-     */
+    
+
+
     private long processingTimeMs;
     
-    /**
-     * 响应时间戳
-     */
+    
+
+
     private LocalDateTime timestamp;
     
-    /**
-     * 错误消息（如果转换失败）
-     */
+    
+
+
     private String errorMessage;
     
     public RgbaToCmykResponse() {
@@ -54,9 +54,9 @@ public class RgbaToCmykResponse {
         this.processedColors = colorMappings != null ? colorMappings.size() : 0;
     }
     
-    /**
-     * 颜色映射关系
-     */
+    
+
+
     public static class ColorMapping {
         private RgbaColor originalRgba;
         private CmykColor convertedCmyk;
@@ -77,7 +77,7 @@ public class RgbaToCmykResponse {
             this.colorId = colorId;
         }
         
-        // Getters and Setters
+        
         public RgbaColor getOriginalRgba() {
             return originalRgba;
         }
@@ -121,7 +121,7 @@ public class RgbaToCmykResponse {
         }
     }
     
-    // Getters and Setters
+    
     public boolean isSuccess() {
         return success;
     }

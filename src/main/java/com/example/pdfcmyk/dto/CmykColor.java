@@ -1,33 +1,33 @@
 package com.example.pdfcmyk.dto;
 
-/**
- * CMYK颜色表示
- */
+
+
+
 public class CmykColor {
     
-    /**
-     * 青色分量 (0-100)
-     */
+    
+
+
     private double c;
     
-    /**
-     * 品红色分量 (0-100)
-     */
+    
+
+
     private double m;
     
-    /**
-     * 黄色分量 (0-100)
-     */
+    
+
+
     private double y;
     
-    /**
-     * 黑色分量 (0-100)
-     */
+    
+
+
     private double k;
     
-    /**
-     * 对应的原始RGBA颜色ID
-     */
+    
+
+
     private String colorId;
     
     public CmykColor() {}
@@ -47,23 +47,23 @@ public class CmykColor {
         this.colorId = colorId;
     }
     
-    /**
-     * 从0-1范围的浮点数创建CMYK颜色
-     */
+    
+
+
     public static CmykColor fromNormalized(double c, double m, double y, double k) {
         return new CmykColor(c * 100, m * 100, y * 100, k * 100);
     }
     
-    /**
-     * 转换为0-1范围的浮点数数组
-     */
+    
+
+
     public double[] toNormalizedArray() {
         return new double[]{c / 100.0, m / 100.0, y / 100.0, k / 100.0};
     }
     
-    /**
-     * 验证CMYK值是否有效
-     */
+    
+
+
     public boolean isValid() {
         return c >= 0 && c <= 100 &&
                m >= 0 && m <= 100 &&
@@ -71,7 +71,7 @@ public class CmykColor {
                k >= 0 && k <= 100;
     }
     
-    // Getters and Setters
+    
     public double getC() {
         return c;
     }

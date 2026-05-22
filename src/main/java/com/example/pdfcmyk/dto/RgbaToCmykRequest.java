@@ -2,35 +2,35 @@ package com.example.pdfcmyk.dto;
 
 import java.util.List;
 
-/**
- * RGBA到CMYK转换请求DTO
- */
+
+
+
 public class RgbaToCmykRequest {
     
-    /**
-     * RGBA颜色数组
-     */
+    
+
+
     private List<RgbaColor> rgbaColors;
     
-    /**
-     * ICC配置文件名称 (可选)
-     * 支持的值: iso-coated-v2, pso-coated-v3, coated-fogra39, us-web-coated, japan-color, eci-cmyk-v2, default
-     */
+    
+
+
+
     private String outputIccProfile;
     
-    /**
-     * 自定义ICC文件ID (可选)
-     */
+    
+
+
     private String customIccFileId;
     
-    /**
-     * 自定义ICC文件名 (可选)
-     */
+    
+
+
     private String customIccFileName;
     
-    /**
-     * 预览图尺寸（像素）
-     */
+    
+
+
     private Integer imageSize = 50;
     
     public RgbaToCmykRequest() {}
@@ -40,7 +40,7 @@ public class RgbaToCmykRequest {
         this.outputIccProfile = outputIccProfile;
     }
     
-    // Getters and Setters
+    
     public List<RgbaColor> getRgbaColors() {
         return rgbaColors;
     }

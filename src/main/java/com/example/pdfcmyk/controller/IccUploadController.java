@@ -21,17 +21,17 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-/**
- * ICC配置文件上传控制器
- */
+
+
+
 @RestController
 @RequestMapping("/pdf/icc")
-// @CrossOrigin 由Nginx统一处理CORS
+
 public class IccUploadController {
 
     private static final Logger log = LoggerFactory.getLogger(IccUploadController.class);
     
-    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; 
     private static final String FILE_ID_PATTERN = "^[a-zA-Z0-9_-]{1,128}$";
 
     private final IccProfileManager iccProfileManager;
@@ -40,24 +40,24 @@ public class IccUploadController {
         this.iccProfileManager = iccProfileManager;
     }
 
-    /**
-     * 上传自定义ICC配置文件
-     * 支持两种参数格式：
-     * 1. file: 标准文件上传参数
-     * 2. icc: 前端自定义文件参数 + fileId: 可选的文件ID
-     * 
-     * @param file ICC配置文件 (标准参数)
-     * @param iccFile ICC配置文件 (前端自定义参数)
-     * @param fileId 可选的文件ID (如果不提供则自动生成)
-     * @return 上传结果和文件信息
-     */
+    
+
+
+
+
+
+
+
+
+
+
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadIccFile(
             @RequestParam(value = "file", required = false) MultipartFile file,
             @RequestParam(value = "icc", required = false) MultipartFile iccFile,
             @RequestParam(value = "fileId", required = false) String fileId) {
         try {
-            // 确定使用哪个文件参数
+            
             MultipartFile uploadFile = file != null ? file : iccFile;
             
             if (uploadFile == null) {
@@ -72,36 +72,36 @@ public class IccUploadController {
             log.info("使用文件: {}, 大小: {} bytes", 
                     uploadFile.getOriginalFilename(), uploadFile.getSize());
             
-            // 验证文件
+            
             ResponseEntity<?> validationError = validateIccFile(uploadFile);
             if (validationError != null) {
                 return validationError;
             }
             
-            // 确保上传目录存在
+            
             Path uploadDir = createUploadDirectoryIfNeeded();
             
-            // 生成唯一文件名 (如果前端提供了fileId则使用，否则生成新的)
+            
             String uniqueId = resolveFileId(fileId);
             String originalName = uploadFile.getOriginalFilename();
             String fileName = uniqueId + ".icc";
             
-            // 保存文件
+            
             Path filePath = uploadDir.resolve(fileName).normalize();
             if (!filePath.startsWith(uploadDir)) {
                 return createErrorResponse("无效的ICC文件ID", HttpStatus.BAD_REQUEST);
             }
             Files.copy(uploadFile.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
             
-            // 验证ICC文件有效性
+            
             boolean isValidIcc = validateIccFileContent(filePath);
             if (!isValidIcc) {
-                // 删除无效文件
+                
                 Files.deleteIfExists(filePath);
                 return createErrorResponse("无效的ICC配置文件格式", HttpStatus.BAD_REQUEST);
             }
             
-            // 构建响应
+            
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
             response.put("fileId", uniqueId);
@@ -128,11 +128,11 @@ public class IccUploadController {
         }
     }
     
-    /**
-     * 获取已上传的自定义ICC文件列表
-     * 
-     * @return 自定义ICC文件列表
-     */
+    
+
+
+
+
     @GetMapping("/custom-files")
     public ResponseEntity<?> getCustomIccFiles() {
         try {
@@ -187,12 +187,12 @@ public class IccUploadController {
         }
     }
     
-    /**
-     * 删除自定义ICC文件
-     * 
-     * @param fileId 文件ID
-     * @return 删除结果
-     */
+    
+
+
+
+
+
     @DeleteMapping("/custom-files/{fileId}")
     public ResponseEntity<?> deleteCustomIccFile(@PathVariable String fileId) {
         try {
@@ -227,9 +227,9 @@ public class IccUploadController {
         }
     }
     
-    /**
-     * 验证ICC文件
-     */
+    
+
+
     private ResponseEntity<?> validateIccFile(MultipartFile file) {
         if (file.isEmpty()) {
             return createErrorResponse("文件不能为空", HttpStatus.BAD_REQUEST);
@@ -248,20 +248,20 @@ public class IccUploadController {
         return null;
     }
     
-    /**
-     * 验证ICC文件内容有效性
-     */
+    
+
+
     private boolean validateIccFileContent(Path filePath) {
         try {
             byte[] fileBytes = Files.readAllBytes(filePath);
             
-            // 检查ICC文件头部标识 (简单验证)
+            
             if (fileBytes.length < 128) {
                 log.warn("ICC文件太小，可能不是有效的ICC配置文件");
                 return false;
             }
             
-            // 检查ICC文件签名 'acsp' 在偏移36处
+            
             if (fileBytes.length > 40) {
                 String signature = new String(fileBytes, 36, 4);
                 if (!"acsp".equals(signature)) {
@@ -278,9 +278,9 @@ public class IccUploadController {
         }
     }
     
-    /**
-     * 创建上传目录
-     */
+    
+
+
     private Path createUploadDirectoryIfNeeded() throws IOException {
         Path uploadDir = iccProfileManager.getCustomIccDirectory();
         if (!Files.exists(uploadDir)) {
@@ -309,9 +309,9 @@ public class IccUploadController {
         return lower.endsWith(".icc") || lower.endsWith(".icm");
     }
     
-    /**
-     * 创建错误响应
-     */
+    
+
+
     private ResponseEntity<Map<String, Object>> createErrorResponse(String message, HttpStatus status) {
         Map<String, Object> errorResponse = new HashMap<>();
         errorResponse.put("success", false);

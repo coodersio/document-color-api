@@ -20,9 +20,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 
-/**
- * 为最终 PDF 输出嵌入 OutputIntent / DestOutputProfile。
- */
+
+
+
 @Service
 public class PdfOutputIntentService {
 
@@ -63,7 +63,7 @@ public class PdfOutputIntentService {
              PdfDocument pdfDocument = new PdfDocument(reader, writer);
              InputStream iccStream = new FileInputStream(resolvedProfile.profilePath)) {
 
-            // 只保留一个最终 OutputIntent，避免重复声明。
+            
             pdfDocument.getCatalog().getPdfObject().remove(PdfName.OutputIntents);
 
             PdfOutputIntent outputIntent = new PdfOutputIntent(

@@ -33,9 +33,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Generates a print-safe raster gradient background and merges it under a foreground PDF.
- */
+
+
+
 @Service
 public class SmoothGradientBackgroundService {
 
@@ -681,7 +681,7 @@ public class SmoothGradientBackgroundService {
         try {
             document.close();
         } catch (Exception ignored) {
-            // Best-effort cleanup.
+            
         }
     }
 

@@ -1,23 +1,23 @@
 package com.example.pdfcmyk.dto;
 
-/**
- * CMYK颜色预览请求DTO
- */
+
+
+
 public class CmykPreviewRequest {
     
-    /**
-     * CMYK颜色值
-     */
+    
+
+
     private CMYK cmyk;
     
-    /**
-     * ICC配置文件名称
-     */
+    
+
+
     private String outputIccProfile = "default";
     
-    /**
-     * 预览图尺寸（像素）
-     */
+    
+
+
     private Integer imageSize = 50;
 
     public CmykPreviewRequest() {}
@@ -31,22 +31,22 @@ public class CmykPreviewRequest {
         this.outputIccProfile = outputIccProfile;
     }
 
-    /**
-     * 验证请求参数是否有效
-     */
+    
+
+
     public boolean isValid() {
         if (cmyk == null || !cmyk.isValid()) {
             return false;
         }
         
         if (imageSize != null && (imageSize < 10 || imageSize > 500)) {
-            return false; // 限制图片尺寸在合理范围内
+            return false; 
         }
         
         return true;
     }
 
-    // Getters and Setters
+    
     public CMYK getCmyk() {
         return cmyk;
     }

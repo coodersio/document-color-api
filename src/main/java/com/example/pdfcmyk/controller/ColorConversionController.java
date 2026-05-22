@@ -18,13 +18,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 颜色转换REST控制器
- * 提供RGBA到CMYK颜色转换的API接口
- */
+
+
+
+
 @RestController
 @RequestMapping("/pdf/color")
-// @CrossOrigin 由Nginx统一处理CORS
+
 public class ColorConversionController {
 
     private static final Logger log = LoggerFactory.getLogger(ColorConversionController.class);
@@ -38,12 +38,12 @@ public class ColorConversionController {
         this.iccProfileManager = iccProfileManager;
     }
 
-    /**
-     * RGBA颜色数组转换为CMYK
-     * 
-     * @param request 包含RGBA颜色数组和ICC配置文件信息的请求
-     * @return CMYK转换结果
-     */
+    
+
+
+
+
+
     @PostMapping(value = "/convert-rgba-to-cmyk", 
                 consumes = MediaType.APPLICATION_JSON_VALUE, 
                 produces = MediaType.APPLICATION_JSON_VALUE)
@@ -53,7 +53,7 @@ public class ColorConversionController {
                     request.getRgbaColors() != null ? request.getRgbaColors().size() : 0, 
                     request.getOutputIccProfile());
 
-            // 验证请求参数
+            
             if (request.getRgbaColors() == null || request.getRgbaColors().isEmpty()) {
                 return createErrorResponse("RGBA颜色数组不能为空", HttpStatus.BAD_REQUEST);
             }
@@ -62,7 +62,7 @@ public class ColorConversionController {
                 return createErrorResponse("颜色数量过多，最大支持1000个颜色", HttpStatus.BAD_REQUEST);
             }
 
-            // 执行颜色转换
+            
             RgbaToCmykResponse response = colorConversionService.convertRgbaToCmyk(request);
 
             if (response.isSuccess()) {
@@ -80,18 +80,18 @@ public class ColorConversionController {
         }
     }
 
-    /**
-     * 获取可用的ICC配置文件列表
-     * 
-     * @return 可用的ICC配置文件信息
-     */
+    
+
+
+
+
     @GetMapping("/icc-profiles")
     public ResponseEntity<Map<String, Object>> getAvailableIccProfiles() {
         try {
             Map<String, Object> response = new HashMap<>();
             Map<String, String> profiles = new HashMap<>();
             
-            // 添加预定义的ICC配置文件
+            
             for (String profileName : iccProfileManager.getAvailableIccProfiles()) {
                 String displayName = iccProfileManager.getDisplayName(profileName);
                 String profilePath = iccProfileManager.getIccProfilePath(profileName);
@@ -100,7 +100,7 @@ public class ColorConversionController {
                 profiles.put(profileName, displayName + (available ? " (可用)" : " (不可用)"));
             }
             
-            // 添加默认选项
+            
             profiles.put("default", "默认 (无ICC配置文件)");
             
             response.put("profiles", profiles);
@@ -116,12 +116,12 @@ public class ColorConversionController {
         }
     }
 
-    /**
-     * 获取特定ICC配置文件的详细信息
-     * 
-     * @param profileName ICC配置文件名称
-     * @return ICC配置文件详细信息
-     */
+    
+
+
+
+
+
     @GetMapping("/icc-profiles/{profileName}")
     public ResponseEntity<Map<String, Object>> getIccProfileInfo(@PathVariable String profileName) {
         try {
@@ -144,12 +144,12 @@ public class ColorConversionController {
         }
     }
 
-    /**
-     * 生成单个CMYK颜色的预览图
-     * 
-     * @param request CMYK预览请求
-     * @return CMYK预览响应
-     */
+    
+
+
+
+
+
     @PostMapping(value = "/cmyk-preview", 
                 consumes = MediaType.APPLICATION_JSON_VALUE, 
                 produces = MediaType.APPLICATION_JSON_VALUE)
@@ -163,7 +163,7 @@ public class ColorConversionController {
                     request.getOutputIccProfile(),
                     request.getImageSize());
 
-            // 验证请求参数
+            
             if (request.getCmyk() == null) {
                 return createErrorResponse("CMYK颜色参数不能为空", HttpStatus.BAD_REQUEST);
             }
@@ -172,7 +172,7 @@ public class ColorConversionController {
                 return createErrorResponse("CMYK颜色参数无效或图片尺寸超出范围(10-500像素)", HttpStatus.BAD_REQUEST);
             }
 
-            // 生成预览图
+            
             CmykPreviewResponse response = colorConversionService.generateCmykPreview(request);
 
             if (response.isSuccess()) {
@@ -190,13 +190,13 @@ public class ColorConversionController {
         }
     }
 
-    /**
-     * 创建错误响应
-     * 
-     * @param message 错误消息
-     * @param status HTTP状态码
-     * @return 错误响应实体
-     */
+    
+
+
+
+
+
+
 
     private ResponseEntity<Map<String, Object>> createErrorResponse(String message, HttpStatus status) {
         Map<String, Object> errorResponse = new HashMap<>();

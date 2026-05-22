@@ -1,33 +1,33 @@
 package com.example.pdfcmyk.dto;
 
-/**
- * RGBA颜色表示
- */
+
+
+
 public class RgbaColor {
     
-    /**
-     * 红色分量 (0-255)
-     */
+    
+
+
     private int r;
     
-    /**
-     * 绿色分量 (0-255)
-     */
+    
+
+
     private int g;
     
-    /**
-     * 蓝色分量 (0-255)
-     */
+    
+
+
     private int b;
     
-    /**
-     * 透明度分量 (0-255)，255为完全不透明
-     */
+    
+
+
     private int a;
     
-    /**
-     * 颜色标识ID，用于结果映射
-     */
+    
+
+
     private String colorId;
     
     public RgbaColor() {}
@@ -47,9 +47,9 @@ public class RgbaColor {
         this.colorId = colorId;
     }
     
-    /**
-     * 验证RGBA值是否有效
-     */
+    
+
+
     public boolean isValid() {
         return r >= 0 && r <= 255 &&
                g >= 0 && g <= 255 &&
@@ -57,14 +57,14 @@ public class RgbaColor {
                a >= 0 && a <= 255;
     }
     
-    /**
-     * 转换为0-1范围的浮点数
-     */
+    
+
+
     public double[] toNormalizedArray() {
         return new double[]{r / 255.0, g / 255.0, b / 255.0, a / 255.0};
     }
     
-    // Getters and Setters
+    
     public int getR() {
         return r;
     }

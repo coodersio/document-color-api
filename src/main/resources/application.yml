@@ -18,7 +18,6 @@ logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
 
-# API configuration
 api:
   pdf:
     max-file-size: 50MB

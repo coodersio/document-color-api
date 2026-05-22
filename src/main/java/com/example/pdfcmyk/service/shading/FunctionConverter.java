@@ -4,19 +4,19 @@ import com.itextpdf.kernel.pdf.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * PDF Function 转换器
- *
- * 负责将 PDF Function 对象从 RGB/Gray 转换为 CMYK
- *
- * 支持的 Function 类型：
- * - Type 2: Exponential Interpolation（指数插值）- MVP 重点
- * - Type 3: Stitching（拼接多段函数）- MVP 重点
- *
- * MVP 不支持（未来扩展）：
- * - Type 0: Sampled
- * - Type 4: PostScript Calculator
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
 public class FunctionConverter {
 
     private static final Logger log = LoggerFactory.getLogger(FunctionConverter.class);
@@ -29,32 +29,32 @@ public class FunctionConverter {
     private static final int DEFAULT_TYPE4_SAMPLE_COUNT = 1024;
     private static final int DEFAULT_TYPE4_BITS_PER_SAMPLE = 16;
 
-    // 使用 ThreadLocal 传递 ICC Profile 路径（避免修改所有方法签名）
+    
     private static final ThreadLocal<String> iccProfilePathHolder = new ThreadLocal<>();
 
-    /**
-     * 设置当前线程的 ICC Profile 路径
-     *
-     * @param iccProfilePath ICC Profile 文件路径
-     */
+    
+
+
+
+
     public static void setIccProfilePath(String iccProfilePath) {
         iccProfilePathHolder.set(iccProfilePath);
     }
 
-    /**
-     * 清除当前线程的 ICC Profile 路径
-     */
+    
+
+
     public static void clearIccProfilePath() {
         iccProfilePathHolder.remove();
     }
 
-    /**
-     * 转换 Function（自动识别类型）
-     *
-     * @param function PDF Function 字典
-     * @param sourceColorSpaceName 源颜色空间名称（/DeviceRGB, /DeviceGray 等）
-     * @return 转换结果
-     */
+    
+
+
+
+
+
+
     public static ConversionResult convertFunction(PdfDictionary function, String sourceColorSpaceName) {
         if (function == null) {
             return ConversionResult.error("Function is null");
@@ -90,30 +90,30 @@ public class FunctionConverter {
         }
     }
 
-    /**
-     * 转换 Type 2 Function（Exponential Interpolation）
-     *
-     * Type 2 Function 定义：
-     * f(x) = C0 + x^N × (C1 - C0)
-     *
-     * 需要转换的字段：
-     * - C0: 起始颜色 [r,g,b] → [c,m,y,k]
-     * - C1: 结束颜色 [r,g,b] → [c,m,y,k]
-     * - Range: [min max] × 3 → [min max] × 4
-     *
-     * @param function Type 2 Function 字典
-     * @param sourceColorSpaceName 源颜色空间名称
-     * @return 转换结果
-     */
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     private static ConversionResult convertType2Function(PdfDictionary function, String sourceColorSpaceName) {
         log.debug("Converting Type 2 Function from {}", sourceColorSpaceName);
 
-        // 检查是否需要转换（支持带/不带斜杠）
+        
         if ("/DeviceCMYK".equals(sourceColorSpaceName) || "DeviceCMYK".equals(sourceColorSpaceName)) {
             return ConversionResult.skipped(2, "Already CMYK");
         }
 
-        // 获取 C0, C1
+        
         PdfArray c0Array = function.getAsArray(PdfName.C0);
         PdfArray c1Array = function.getAsArray(PdfName.C1);
 
@@ -124,23 +124,23 @@ public class FunctionConverter {
         float[] c0 = toFloatArray(c0Array);
         float[] c1 = toFloatArray(c1Array);
 
-        // 检查维度
+        
         int dimension = c0.length;
         if (dimension != c1.length) {
             return ConversionResult.error(2, "C0 and C1 dimension mismatch: " + c0.length + " vs " + c1.length);
         }
 
-        // 根据源颜色空间转换（支持带/不带斜杠）
+        
         float[] c0Cmyk;
         float[] c1Cmyk;
-        boolean useIccProfile = false;  // 调试标记
+        boolean useIccProfile = false;  
 
         if ("/DeviceRGB".equals(sourceColorSpaceName) || "DeviceRGB".equals(sourceColorSpaceName)) {
             if (dimension != 3) {
                 return ConversionResult.error(2, "DeviceRGB requires 3 components, got " + dimension);
             }
 
-            // 🔧 FIX: 使用 ICC Profile 进行精确转换（与 Ghostscript 一致）
+            
             String iccProfilePath = getIccProfilePath();
             useIccProfile = (iccProfilePath != null && !iccProfilePath.isEmpty());
 
@@ -149,7 +149,7 @@ public class FunctionConverter {
                 c0Cmyk = ColorSpaceConverter.rgbToCmykWithICC(c0[0], c0[1], c0[2], iccProfilePath);
                 c1Cmyk = ColorSpaceConverter.rgbToCmykWithICC(c1[0], c1[1], c1[2], iccProfilePath);
 
-                // Fallback to simplified formula if ICC conversion fails
+                
                 if (c0Cmyk == null) {
                     log.debug("ICC conversion failed for C0, using simplified formula");
                     c0Cmyk = ColorSpaceConverter.rgbToCmyk(c0[0], c0[1], c0[2]);
@@ -175,18 +175,18 @@ public class FunctionConverter {
             return ConversionResult.unsupported(2, "ColorSpace " + sourceColorSpaceName + " not supported in MVP");
         }
 
-        // Conversion details
+        
         log.debug("Type 2 Function color conversion: {}", useIccProfile ? "ICC Profile" : "Simplified formula");
 
-        // 修改 C0, C1
+        
         function.put(PdfName.C0, toArray(c0Cmyk));
         function.put(PdfName.C1, toArray(c1Cmyk));
 
-        // Adjust Range: [min max] × 3 → [min max] × 4
+        
         PdfArray range = function.getAsArray(PdfName.Range);
         if (range != null && range.size() == dimension * 2) {
             PdfArray newRange = new PdfArray();
-            for (int i = 0; i < 4; i++) {  // CMYK = 4 components
+            for (int i = 0; i < 4; i++) {  
                 newRange.add(new PdfNumber(0));
                 newRange.add(new PdfNumber(1));
             }
@@ -196,27 +196,27 @@ public class FunctionConverter {
         return ConversionResult.success(2, "Type 2 Function converted", c0.length, 4);
     }
 
-    /**
-     * 转换 Type 3 Function（Stitching）
-     *
-     * Type 3 Function 用于拼接多个子函数，支持多段渐变
-     *
-     * 需要递归转换：
-     * - Functions: 子函数数组，每个都需要转换
-     *
-     * @param function Type 3 Function 字典
-     * @param sourceColorSpaceName 源颜色空间名称
-     * @return 转换结果
-     */
+    
+
+
+
+
+
+
+
+
+
+
+
     private static ConversionResult convertType3Function(PdfDictionary function, String sourceColorSpaceName) {
         log.debug("Converting Type 3 Stitching Function from {}", sourceColorSpaceName);
 
-        // 检查是否需要转换（支持带/不带斜杠）
+        
         if ("/DeviceCMYK".equals(sourceColorSpaceName) || "DeviceCMYK".equals(sourceColorSpaceName)) {
             return ConversionResult.skipped(3, "Already CMYK");
         }
 
-        // 获取子函数数组
+        
         PdfArray functionsArray = function.getAsArray(PdfName.Functions);
         if (functionsArray == null || functionsArray.size() == 0) {
             return ConversionResult.error(3, "Functions array missing or empty in Type 3 Function");
@@ -235,7 +235,7 @@ public class FunctionConverter {
         int type4EvalFailedCount = 0;
         String lastFailureReason = null;
 
-        // 递归转换每个子函数
+        
         for (int i = 0; i < functionsArray.size(); i++) {
             PdfObject obj = functionsArray.get(i);
 
@@ -255,7 +255,7 @@ public class FunctionConverter {
                 continue;
             }
 
-            // 递归转换
+            
             ConversionResult subResult = convertFunction(subFunction, sourceColorSpaceName);
 
             if (subResult.isSuccess()) {
@@ -280,7 +280,7 @@ public class FunctionConverter {
             }
         }
 
-        // 汇总结果
+        
         String message = String.format(
             "Type 3 Function: %d/%d sub-functions converted (%d skipped, %d errors)",
             successCount, subFunctionCount, skipCount, errorCount
@@ -322,41 +322,41 @@ public class FunctionConverter {
         }
     }
 
-    /**
-     * 转换 Type 4 Function（PostScript Calculator）
-     *
-     * Type 4 Function 使用 PostScript 代码计算颜色，无法直接修改
-     *
-     * 策略：采样转换
-     * 1. 在 N 个采样点评估 PostScript 函数（使用 iText 的 PdfFunction）
-     * 2. 将每个 RGB 采样值转换为 CMYK
-     * 3. 将 Function 替换为 Type 0 (Sampled) Function
-     * 4. 修改相关参数（Range, BitsPerSample, Size等）
-     *
-     * 注意：这会将 PostScript 函数"冻结"为查找表，可能略微增加文件大小
-     * 但可以保证 Ghostscript 保留为矢量
-     *
-     * @param function Type 4 Function 字典（也是 PdfStream）
-     * @param sourceColorSpaceName 源颜色空间名称
-     * @return 转换结果
-     */
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     private static ConversionResult convertType4Function(PdfDictionary function, String sourceColorSpaceName) {
         log.info("Converting Type 4 (PostScript) Function from {} using sampling strategy", sourceColorSpaceName);
 
-        // 检查是否需要转换（支持带/不带斜杠）
+        
         if ("/DeviceCMYK".equals(sourceColorSpaceName) || "DeviceCMYK".equals(sourceColorSpaceName)) {
             return ConversionResult.skipped(4, "Already CMYK");
         }
 
         try {
-            // 确保这是一个 PdfStream（Type 4 必须是 stream）
+            
             if (!(function instanceof PdfStream)) {
                 return ConversionResult.error(4, "Type 4 Function must be a stream");
             }
 
             PdfStream functionStream = (PdfStream) function;
 
-            // 获取 Range（输出范围）
+            
             PdfArray rangeArray = functionStream.getAsArray(PdfName.Range);
             if (rangeArray == null) {
                 return ConversionResult.error(4, "Type 4 Function missing Range");
@@ -364,7 +364,7 @@ public class FunctionConverter {
 
             int outputDimension = rangeArray.size() / 2;
 
-            // 验证输出维度是否符合源颜色空间
+            
             if ("/DeviceRGB".equals(sourceColorSpaceName) || "DeviceRGB".equals(sourceColorSpaceName)) {
                 if (outputDimension != 3) {
                     return ConversionResult.error(
@@ -386,7 +386,7 @@ public class FunctionConverter {
                 );
             }
 
-            // Step 1: 采样 PostScript Function
+            
             int sampleCount = resolveType4SampleCount();
             int bitsPerSample = resolveType4BitsPerSample();
             log.info("  Type 4 sampled conversion settings: sampleCount={}, bitsPerSample={}",
@@ -414,10 +414,10 @@ public class FunctionConverter {
             float[][] rgbSamples = sampleResult.samples;
             log.debug("  Successfully sampled {} RGB values", rgbSamples.length);
 
-            // Step 2: 转换所有采样值为 CMYK（使用 ICC Profile 精确转换）
+            
             float[][] cmykSamples = new float[sampleCount][];
 
-            // 尝试使用 ICC Profile 进行精确转换
+            
             String iccProfilePath = getIccProfilePath();
             boolean useIccProfile = (iccProfilePath != null && !iccProfilePath.isEmpty());
 
@@ -434,7 +434,7 @@ public class FunctionConverter {
                 float[] cmyk = null;
 
                 if ("/DeviceRGB".equals(sourceColorSpaceName) || "DeviceRGB".equals(sourceColorSpaceName)) {
-                    // 优先使用 ICC Profile 转换
+                    
                     if (useIccProfile) {
                         cmyk = ColorSpaceConverter.rgbToCmykWithICC(
                             rgbSamples[i][0],
@@ -450,7 +450,7 @@ public class FunctionConverter {
                         }
                     }
 
-                    // 如果 ICC 转换失败，fallback 到简化公式
+                    
                     if (cmyk == null) {
                         cmyk = ColorSpaceConverter.rgbToCmyk(
                             rgbSamples[i][0],
@@ -473,7 +473,7 @@ public class FunctionConverter {
 
             log.debug("  Converted {} samples to CMYK", cmykSamples.length);
 
-            // Step 3: 将 Function 转换为 Type 0 (Sampled)
+            
             replaceFunctionWithSampled(functionStream, cmykSamples, sampleCount, bitsPerSample);
 
             log.info("  ✅ Type 4 Function converted to Type 0 (Sampled) with {} samples", sampleCount);
@@ -515,28 +515,28 @@ public class FunctionConverter {
         }
     }
 
-    /**
-     * 采样 PostScript Function（多层降级策略）
-     *
-     * 尝试多种方法评估 PostScript 函数：
-     * Level 1: 使用 iText PdfFunction（如果可用）
-     * Level 2: 使用外部 Ghostscript 解释器 ✅ 主要方法
-     * Level 3: 使用简化的 PostScript 解析器（未来扩展）
-     *
-     * @param functionStream Type 4 Function stream
-     * @param sampleCount 采样点数量
-     * @param outputDimension 输出维度（RGB=3, Gray=1）
-     * @return 采样结果，包含 evaluator 来源和失败原因
-     */
+    
+
+
+
+
+
+
+
+
+
+
+
+
     private static SampleResult sampleFunction(PdfStream functionStream, int sampleCount, int outputDimension) {
-        // Level 1: 尝试使用 iText PdfFunction（反射调用）
+        
         float[][] samples = sampleFunctionWithIText(functionStream, sampleCount, outputDimension);
         if (samples != null) {
             log.info("  ✅ Level 1: Successfully sampled using iText PdfFunction");
             return SampleResult.success(samples, EVALUATOR_ITEXT_REFLECTION);
         }
 
-        // Level 2: 使用外部 Ghostscript 解释器（推荐方法）
+        
         log.info("  ⬇️ Level 1 failed, trying Level 2: Ghostscript evaluator...");
         samples = PostScriptEvaluator.evaluateFunction(functionStream, sampleCount, outputDimension);
         if (samples != null) {
@@ -544,7 +544,7 @@ public class FunctionConverter {
             return SampleResult.success(samples, EVALUATOR_GHOSTSCRIPT);
         }
 
-        // Level 3: 简化的 PostScript 解析器（未来扩展）
+        
         log.warn("  ⬇️ Level 2 failed, trying Level 3: Simplified parser...");
         samples = sampleFunctionWithSimplifiedParser(functionStream, sampleCount, outputDimension);
         if (samples != null) {
@@ -552,17 +552,17 @@ public class FunctionConverter {
             return SampleResult.success(samples, EVALUATOR_SIMPLIFIED);
         }
 
-        // 所有方法都失败
+        
         log.error("  ❌ All PostScript evaluation methods failed");
         return SampleResult.failure("iText reflection failed; Ghostscript evaluator failed; simplified parser not implemented");
     }
 
-    /**
-     * Level 1: 使用 iText PdfFunction 评估（反射调用）
-     */
+    
+
+
     private static float[][] sampleFunctionWithIText(PdfStream functionStream, int sampleCount, int outputDimension) {
         try {
-            // 尝试使用反射查找 PdfFunction 类
+            
             Class<?> pdfFunctionClass = null;
             try {
                 pdfFunctionClass = Class.forName("com.itextpdf.kernel.pdf.function.PdfFunction");
@@ -575,7 +575,7 @@ public class FunctionConverter {
                 }
             }
 
-            // 调用 makeFunction 静态方法
+            
             java.lang.reflect.Method makeFunction = pdfFunctionClass.getMethod("makeFunction", PdfObject.class);
             Object pdfFunc = makeFunction.invoke(null, functionStream);
 
@@ -584,7 +584,7 @@ public class FunctionConverter {
                 return null;
             }
 
-            // 调用 calculateDoubleArray 方法
+            
             java.lang.reflect.Method calculate = pdfFunctionClass.getMethod("calculateDoubleArray", double[].class);
 
             float[][] samples = new float[sampleCount][];
@@ -613,59 +613,59 @@ public class FunctionConverter {
         }
     }
 
-    /**
-     * Level 3: 使用简化的 PostScript 解析器（未来扩展）
-     *
-     * 识别常见的设计工具 PostScript 模式并直接转换为数学函数
-     * 目前返回 null，表示未实现
-     */
+    
+
+
+
+
+
     private static float[][] sampleFunctionWithSimplifiedParser(
             PdfStream functionStream, int sampleCount, int outputDimension) {
-        // TODO: 实现简化的 PostScript 解析器
-        // 可以识别常见模式：
-        // - 常量颜色: {R G B}
-        // - 线性插值: {R0 G0 B0 t mul R1 G1 B1 1 t sub mul add ...}
-        // - 二次缓动: {... dup mul ...}
-        // - 三次缓动: {... dup dup mul mul ...}
+        
+        
+        
+        
+        
+        
 
         log.debug("  Simplified parser not implemented yet");
         return null;
     }
 
-    /**
-     * 将 Function 替换为 Type 0 (Sampled) Function
-     *
-     * 修改原 Function 对象的所有相关字段
-     *
-     * @param functionStream 原 Function stream（Type 4）
-     * @param cmykSamples CMYK 采样数据 [sampleCount][4]
-     * @param sampleCount 采样点数量
-     * @param bitsPerSample 每个分量的采样位数（支持 8/16）
-     */
+    
+
+
+
+
+
+
+
+
+
     private static void replaceFunctionWithSampled(PdfStream functionStream,
                                                      float[][] cmykSamples,
                                                      int sampleCount,
                                                      int bitsPerSample) {
-        // 1. 修改 FunctionType: 4 → 0
+        
         functionStream.put(PdfName.FunctionType, new PdfNumber(0));
 
-        // 2. 设置 Size（采样数组的大小）
+        
         PdfArray size = new PdfArray();
         size.add(new PdfNumber(sampleCount));
         functionStream.put(PdfName.Size, size);
 
-        // 3. 设置 BitsPerSample（每个采样值的位数）
+        
         functionStream.put(PdfName.BitsPerSample, new PdfNumber(bitsPerSample));
 
-        // 4. 修改 Range: [0 1 0 1 0 1] → [0 1 0 1 0 1 0 1]
+        
         PdfArray newRange = new PdfArray();
-        newRange.add(new PdfNumber(0)); newRange.add(new PdfNumber(1));  // C
-        newRange.add(new PdfNumber(0)); newRange.add(new PdfNumber(1));  // M
-        newRange.add(new PdfNumber(0)); newRange.add(new PdfNumber(1));  // Y
-        newRange.add(new PdfNumber(0)); newRange.add(new PdfNumber(1));  // K
+        newRange.add(new PdfNumber(0)); newRange.add(new PdfNumber(1));  
+        newRange.add(new PdfNumber(0)); newRange.add(new PdfNumber(1));  
+        newRange.add(new PdfNumber(0)); newRange.add(new PdfNumber(1));  
+        newRange.add(new PdfNumber(0)); newRange.add(new PdfNumber(1));  
         functionStream.put(PdfName.Range, newRange);
 
-        // 5. 设置 Domain（输入范围，通常已经是 [0 1]）
+        
         PdfArray domain = functionStream.getAsArray(PdfName.Domain);
         if (domain == null) {
             domain = new PdfArray();
@@ -674,15 +674,15 @@ public class FunctionConverter {
             functionStream.put(PdfName.Domain, domain);
         }
 
-        // 6. 编码采样数据为二进制流
+        
         byte[] sampleData = encodeCmykSamples(cmykSamples, bitsPerSample);
 
-        // 7. 替换 stream 内容（移除 PostScript 代码，替换为采样数据）
+        
         functionStream.setData(sampleData);
 
-        // 8. 移除 PostScript 相关的可选参数
-        // （Type 0 不使用这些参数）
-        // 注意：不移除 /Length，它会自动重新计算
+        
+        
+        
 
         log.debug("  Function replaced with Type 0 (Sampled)");
         log.debug("    Size: [{}]", sampleCount);
@@ -691,24 +691,24 @@ public class FunctionConverter {
         log.debug("    Data size: {} bytes", sampleData.length);
     }
 
-    /**
-     * 编码 CMYK 采样数据为二进制流
-     *
-     * 格式：每个采样点 4 个值（C, M, Y, K），支持 8/16 bit。
-     * 对于 16-bit，按 PDF sampled function 约定使用高字节在前（big-endian）。
-     *
-     * @param cmykSamples CMYK 采样数组 [sampleCount][4]
-     * @param bitsPerSample 每个采样值的位数（8 或 16）
-     * @return 二进制数据
-     */
+    
+
+
+
+
+
+
+
+
+
     private static byte[] encodeCmykSamples(float[][] cmykSamples, int bitsPerSample) {
         if (bitsPerSample != 8 && bitsPerSample != 16) {
             throw new IllegalArgumentException("Unsupported BitsPerSample: " + bitsPerSample);
         }
 
         int sampleCount = cmykSamples.length;
-        int components = 4;  // CMYK
-        int bytesPerComponent = bitsPerSample / 8;  // 8 bits = 1 byte
+        int components = 4;  
+        int bytesPerComponent = bitsPerSample / 8;  
         int maxEncodedValue = (1 << bitsPerSample) - 1;
 
         byte[] data = new byte[sampleCount * components * bytesPerComponent];
@@ -716,7 +716,7 @@ public class FunctionConverter {
         int offset = 0;
         for (int i = 0; i < sampleCount; i++) {
             for (int j = 0; j < components; j++) {
-                // 将 [0, 1] 的浮点值量化到目标位深。
+                
                 int value = Math.round(cmykSamples[i][j] * maxEncodedValue);
                 value = Math.max(0, Math.min(maxEncodedValue, value));
 
@@ -752,9 +752,9 @@ public class FunctionConverter {
         return configuredValue;
     }
 
-    /**
-     * PdfArray 转 float[]
-     */
+    
+
+
     private static float[] toFloatArray(PdfArray array) {
         float[] result = new float[array.size()];
         for (int i = 0; i < array.size(); i++) {
@@ -764,9 +764,9 @@ public class FunctionConverter {
         return result;
     }
 
-    /**
-     * float[] 转 PdfArray
-     */
+    
+
+
     private static PdfArray toArray(float[] values) {
         PdfArray array = new PdfArray();
         for (float v : values) {
@@ -775,15 +775,15 @@ public class FunctionConverter {
         return array;
     }
 
-    /**
-     * 获取 ICC Profile 路径
-     *
-     * 优先使用 ThreadLocal 中设置的路径，否则尝试从标准位置查找 PSOcoated_v3.icc
-     *
-     * @return ICC Profile 文件路径，找不到时返回 null
-     */
+    
+
+
+
+
+
+
     private static String getIccProfilePath() {
-        // Try ThreadLocal first (explicitly set ICC profile)
+        
         String threadLocalPath = iccProfilePathHolder.get();
         if (threadLocalPath != null && !threadLocalPath.isEmpty()) {
             java.io.File file = new java.io.File(threadLocalPath);
@@ -796,9 +796,9 @@ public class FunctionConverter {
             }
         }
 
-        // Fallback: Search standard locations
-        // Priority 1: default_cmyk.icc (default generic profile)
-        // Priority 2: PSOcoated_v3.icc (professional print profile)
+        
+        
+        
         String[] possiblePaths = {
             "default_cmyk.icc",
             "./default_cmyk.icc",
@@ -827,21 +827,21 @@ public class FunctionConverter {
         return null;
     }
 
-    /**
-     * 转换结果
-     */
+    
+
+
     public static class ConversionResult {
         public enum Status {
-            SUCCESS,    // 转换成功
-            SKIPPED,    // 已经是 CMYK，跳过
-            UNSUPPORTED,  // 不支持的类型
-            ERROR       // 转换失败
+            SUCCESS,    
+            SKIPPED,    
+            UNSUPPORTED,  
+            ERROR       
         }
 
         private final Status status;
         private final String message;
-        private final int sourceDimension;  // 源颜色空间维度
-        private final int targetDimension;  // 目标颜色空间维度
+        private final int sourceDimension;  
+        private final int targetDimension;  
         private final int functionType;
         private final String evaluatorMethod;
         private final Integer sampleCount;
@@ -1064,7 +1064,7 @@ public class FunctionConverter {
         }
     }
 
-    // 🔍 调试帮助方法
+    
     private static String formatArray(float[] arr) {
         if (arr == null) {
             return "null";

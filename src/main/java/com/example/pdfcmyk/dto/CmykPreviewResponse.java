@@ -2,49 +2,49 @@ package com.example.pdfcmyk.dto;
 
 import java.time.LocalDateTime;
 
-/**
- * CMYK颜色预览响应DTO
- */
+
+
+
 public class CmykPreviewResponse {
     
-    /**
-     * 预览生成是否成功
-     */
+    
+
+
     private boolean success;
     
-    /**
-     * 输入的CMYK颜色
-     */
+    
+
+
     private CMYK cmykColor;
     
-    /**
-     * 预览图Base64编码
-     */
+    
+
+
     private String previewImageBase64;
     
-    /**
-     * 使用的ICC配置文件
-     */
+    
+
+
     private String usedIccProfile;
     
-    /**
-     * 预览图尺寸
-     */
+    
+
+
     private int imageSize;
     
-    /**
-     * 处理耗时（毫秒）
-     */
+    
+
+
     private long processingTimeMs;
     
-    /**
-     * 响应时间戳
-     */
+    
+
+
     private LocalDateTime timestamp;
     
-    /**
-     * 错误消息（如果生成失败）
-     */
+    
+
+
     private String errorMessage;
 
     public CmykPreviewResponse() {
@@ -63,7 +63,7 @@ public class CmykPreviewResponse {
         this.previewImageBase64 = previewImageBase64;
     }
 
-    // Getters and Setters
+    
     public boolean isSuccess() {
         return success;
     }
