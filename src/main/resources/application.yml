@@ -1,0 +1,34 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: document-color-api
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+      enabled: true
+
+logging:
+  level:
+    com.example: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# API configuration
+api:
+  pdf:
+    max-file-size: 50MB
+    supported-formats:
+      - application/pdf
+
+document:
+  source: ${DOCUMENT_SOURCE:https://github.com/coodersio/document-color-api}
+  version: ${DOCUMENT_VERSION:0.1.0}
+  commit: ${DOCUMENT_COMMIT:unknown}
+  tag: ${DOCUMENT_TAG:dev}
+  image-digest: ${DOCUMENT_IMAGE_DIGEST:unknown}
+  license: ${DOCUMENT_LICENSE:AGPL-3.0}
