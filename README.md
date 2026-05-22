@@ -20,6 +20,7 @@ Primary endpoint groups:
 - Java 17
 - Maven
 - Ghostscript
+- iText Core, resolved through Maven
 
 Runtime behavior depends on the available ICC profiles and Ghostscript installation.
 
